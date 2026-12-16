@@ -23,7 +23,12 @@ def test_pixi_has_no_kafka_task() -> None:
 
     # The Kafka file-writing consumer was removed from this branch.
     assert "pdf_auto" not in pixi_config["tasks"]
-    assert set(pixi_config["tasks"]) == {"pdf-analysis", "pdf-save", "pdf-plot"}
+    assert set(pixi_config["tasks"]) == {
+        "pdf-analysis",
+        "pdf-save",
+        "pdf-plot",
+        "pdf-tiled",
+    }
 
 
 def test_pixi_save_task_launches_save_subcommand() -> None:
@@ -45,6 +50,18 @@ def test_pixi_plot_task_launches_plot_subcommand() -> None:
 
     assert task["cmd"] == "python -m pdf_auto plot"
     assert task["env"]["MPLBACKEND"] == "qtagg"
+    assert "PYTHONPATH" not in task["env"]
+
+
+def test_pixi_tiled_task_launches_tiled_subcommand() -> None:
+    with (REPOSITORY_ROOT / "pixi.toml").open("rb") as stream:
+        pixi_config = tomllib.load(stream)
+
+    task = pixi_config["tasks"]["pdf-tiled"]
+
+    assert task["cmd"] == "python -m pdf_auto tiled"
+    # Headless: the writer never plots.
+    assert task["env"]["MPLBACKEND"] == "Agg"
     assert "PYTHONPATH" not in task["env"]
 
 

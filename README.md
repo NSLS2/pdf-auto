@@ -14,9 +14,9 @@ debug the workflow on the beamline workstation.
 > processes (analysis → save, plot). The former Kafka file-writing consumer was
 > removed from this branch; that version is preserved on another branch.
 
-## Architecture: three ZMQ processes
+## Architecture: ZMQ processes
 
-Reduction, file writing, and plotting run as three cooperating processes that
+Reduction, file writing, plotting and the Tiled write run as cooperating processes that
 communicate through the beamline's Bluesky ZMQ proxies:
 
 - **`pdf-analysis`** subscribes to the raw run-document stream, reduces each
@@ -26,6 +26,9 @@ communicate through the beamline's Bluesky ZMQ proxies:
   `.tiff`/`.iq`/`.xy`/`.sq`/`.fq`/`.gr` files.
 - **`pdf-plot`** subscribes to the `reduced` stream and draws the interactive
   Matplotlib figures.
+- **`pdf-tiled`** subscribes to the `reduced` stream and writes each Pilatus
+  reduction to Tiled `pdf/sandbox` in the analysis-run layout pdfstream uses for
+  the Perkin Elmer (see [`[TILED WRITE]`](#tiled-write)).
 
 Running save and plot as their own processes keeps a slow or crashing GUI (or a
 disk hiccup) from interfering with reduction. See
@@ -123,13 +126,14 @@ multi-environment profile and is intentionally not retained.
 
 ## Starting the workflow
 
-The workflow runs as three Pixi tasks, typically each in its own terminal.
-Start the reduction dispatcher, plus the save and plot subscribers:
+The workflow runs as Pixi tasks, typically each in its own terminal.
+Start the reduction dispatcher, plus the save, plot and Tiled subscribers:
 
 ```bash
 pixi run pdf-analysis   # reduce runs and publish the 'reduced' stream
 pixi run pdf-save       # subscribe and write tiff/iq/tth/sq/fq/gr files
 pixi run pdf-plot       # subscribe and draw interactive figures
+pixi run pdf-tiled      # subscribe and write Pilatus reductions to Tiled
 ```
 
 The repository has one default Pixi environment. Because `pdf-auto` is installed
@@ -153,10 +157,11 @@ After installing the package, the equivalent standard entry points are:
 pdf-analysis pdf        # or: python -m pdf_auto pdf
 pdf-save                # or: python -m pdf_auto save
 pdf-plot                # or: python -m pdf_auto plot
+pdf-tiled               # or: python -m pdf_auto tiled
 ```
 
-`pdf-save` and `pdf-plot` take no beamline acronym; they only subscribe to the
-published stream. All three accept `--config /path/to/config.ini`;
+`pdf-save`, `pdf-plot` and `pdf-tiled` take no beamline acronym; they only subscribe to the
+published stream. All accept `--config /path/to/config.ini`;
 `pdf-analysis` also accepts `--zmq-address`/`--prefix` and the subscribers accept
 `--host`/`--prefix` to override the INI sockets.
 
@@ -204,13 +209,35 @@ The ZMQ proxies for the re-published `reduced` stream. **Publish and subscribe
 are different proxy sockets**, bridged upstream:
 
 - `publish_host` — where `pdf-analysis` publishes the `reduced` documents;
-- `subscribe_host` — where `pdf-save` and `pdf-plot` receive them; and
+- `subscribe_host` — where `pdf-save`, `pdf-plot` and `pdf-tiled` receive them; and
 - `prefix` — the `reduced` stream prefix bytestring (must not contain a space).
 
 Both sockets are the proxies' `out.sock` files (the publish side attaches to the
 `pdf-tcp-in-ipc-out` proxy's out socket; the subscribe side reads the
 `pdf-ipc-in-ipc-out` proxy's out socket). Do not collapse them into one address.
 Subscribers override with `--host` / `--prefix`.
+
+### `[TILED WRITE]`
+
+Where `pdf-tiled` writes, and what:
+
+- `uri`, `namespace`, `catalog` — the Tiled container (default
+  `https://tiled.nsls2.bnl.gov`, `pdf`/`sandbox`, where the pdfstream servers
+  write Perkin Elmer results);
+- `api_key_env` — the **name** of the environment variable holding a key with
+  write access there (default `TILED_PDF_SANDBOX_API_KEY`); the key itself never
+  goes in the INI; and
+- `detectors` — comma-separated detector-name substrings to write (default
+  `pilatus`; the Perkin Elmer is already written by pdfstream).
+
+Each written run has the raw start document plus `original_run_uid`,
+`sample_name`, `reduced_by = pdf-auto` and the integration metadata, and one
+`primary` event with pdfstream's keys: `chi_2theta`/`chi_Q`/`chi_I`,
+`iq_Q`/`iq_I`, `sq_Q`/`sq_S`, `fq_Q`/`fq_F`, `gr_r`/`gr_G` and the peak values.
+Images are not written. Read arrays key by key
+(`run["primary"]["chi_I"].read()`): they differ in length, so the whole stream
+does not merge into one `xarray.Dataset`. A failed write is logged and the next
+run is still written.
 
 ### `[PATH]`
 
@@ -337,8 +364,8 @@ Top level:
 
 | File | Responsibility |
 |---|---|
-| [`cli.py`](src/pdf_auto/cli.py) | Argument parsing and the `pdf-analysis`/`pdf-save`/`pdf-plot` entry points |
-| [`__main__.py`](src/pdf_auto/__main__.py) | `python -m pdf_auto`: routes `save`/`plot`/else to the entry points |
+| [`cli.py`](src/pdf_auto/cli.py) | Argument parsing and the `pdf-analysis`/`pdf-save`/`pdf-plot`/`pdf-tiled` entry points |
+| [`__main__.py`](src/pdf_auto/__main__.py) | `python -m pdf_auto`: routes `save`/`plot`/`tiled`/else to the entry points |
 | [`config.py`](src/pdf_auto/config.py) | Default INI path (beamline deployment) |
 
 `reduction/` — the compute pipeline:
@@ -357,6 +384,8 @@ Top level:
 | [`save_data.py`](src/pdf_auto/callbacks/save_data.py) | `SaveData` file writer and `run_save_data_zmq` |
 | [`plot_callback.py`](src/pdf_auto/callbacks/plot_callback.py) | `PlotData` figure callback and `run_plot_zmq` |
 | [`analysis_stream.py`](src/pdf_auto/callbacks/analysis_stream.py) | Pure `reduced`-event payload builders (off-beamline-safe) |
+| [`tiled_writer.py`](src/pdf_auto/callbacks/tiled_writer.py) | `PDFStreamTiledWriter` (writes selected reductions to Tiled) and `run_tiled_writer_zmq` |
+| [`tiled_payload.py`](src/pdf_auto/callbacks/tiled_payload.py) | Pure mapping from a `reduced` event to pdfstream's analysis-run keys (off-beamline-safe) |
 
 `plotting/` — Matplotlib figures and widgets:
 

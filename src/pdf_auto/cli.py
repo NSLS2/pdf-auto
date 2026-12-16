@@ -177,3 +177,58 @@ def plot_main(argv: Sequence[str] | None = None) -> int:
         prefix=args.prefix,
     )
     return 0
+
+
+def build_tiled_parser() -> argparse.ArgumentParser:
+    """Build the ``pdf-tiled`` parser without initializing beamline services.
+
+    Like ``pdf-save``, it only subscribes to the published ``reduced`` ZMQ
+    stream defined by ``[PUBLISH TO]``; where it writes comes from ``[TILED
+    WRITE]``.
+    """
+    parser = argparse.ArgumentParser(
+        prog="pdf-tiled",
+        description=(
+            "Write Pilatus reductions from the published 'reduced' ZMQ stream "
+            "to Tiled in pdfstream's analysis-run layout."
+        ),
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help=_CONFIG_HELP,
+    )
+    parser.add_argument(
+        "--host",
+        default=None,
+        help=(
+            "ZMQ proxy output socket to subscribe to. Overrides the "
+            "[PUBLISH TO] subscribe_host in the INI when given."
+        ),
+    )
+    parser.add_argument(
+        "--prefix",
+        default=None,
+        help=(
+            "RemoteDispatcher prefix filter. Overrides the [PUBLISH TO] "
+            "prefix in the INI when given."
+        ),
+    )
+    return parser
+
+
+def tiled_main(argv: Sequence[str] | None = None) -> int:
+    """Console-script entry point for the ``pdf-tiled`` Tiled writer."""
+    args = build_tiled_parser().parse_args(argv)
+
+    # Import lazily so package inspection and ``--help`` stay free of the
+    # beamline-only deps (bluesky/event_model/tiled).
+    from .callbacks.tiled_writer import run_tiled_writer_zmq
+
+    run_tiled_writer_zmq(
+        ini_config=str(resolve_config_path(args.config)),
+        host=args.host,
+        prefix=args.prefix,
+    )
+    return 0

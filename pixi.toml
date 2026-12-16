@@ -41,3 +41,5 @@ pdf-auto = { git = "https://github.com/cheng-hung/pdf-auto.git", branch = "Live_
 pdf-analysis = { cmd = "python -m pdf_auto pdf", env = { MPLBACKEND = "qtagg" } }
 pdf-save = { cmd = "python -m pdf_auto save", env = { MPLBACKEND = "qtagg" } }
 pdf-plot = { cmd = "python -m pdf_auto plot", env = { MPLBACKEND = "qtagg" } }
+# Needs TILED_PDF_SANDBOX_API_KEY (see [TILED WRITE] in pdf_auto_config.ini).
+pdf-tiled = { cmd = "python -m pdf_auto tiled", env = { MPLBACKEND = "Agg" } }

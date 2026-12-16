@@ -35,12 +35,14 @@ beamline = [
     "event-model",
     "pyFAI==2025.3.0",
     "tiled-client>=0.2.3",
+    "bluesky-tiled-plugins",
 ]
 
 [project.scripts]
 pdf-analysis = "pdf_auto.cli:main"
 pdf-save = "pdf_auto.cli:save_main"
 pdf-plot = "pdf_auto.cli:plot_main"
+pdf-tiled = "pdf_auto.cli:tiled_main"
 
 [dependency-groups]
 test = ["pytest>=9", "pytest-cov>=7"]
@@ -69,7 +71,12 @@ minversion = "9.0"
 addopts = ["-ra", "--showlocals", "--strict-config", "--strict-markers"]
 testpaths = ["tests"]
 markers = ["beamline: requires NSLS-II services and the beamline deployment"]
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # Tiled's catalog (0.2.16) uses SQLAlchemy's deprecated ``noload``; under
+    # "error" the local test server answers 500 instead of warning.
+    "ignore:The ``noload`` loader strategy is deprecated:DeprecationWarning",
+]
 log_level = "INFO"
 
 [tool.coverage.run]

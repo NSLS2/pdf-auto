@@ -97,6 +97,12 @@ All are `python -m pdf_auto ...` → `cli`; `__main__.py` routes first arg
 - `pixi run pdf-save` = `python -m pdf_auto save` → `cli:save_main` →
   `callbacks.save_data.run_save_data_zmq`: subscribes and writes
   tiff/iq/tth/sq/fq/gr.
+- `pixi run pdf-tiled` = `python -m pdf_auto tiled` → `cli:tiled_main` →
+  `callbacks.tiled_writer.run_tiled_writer_zmq`: subscribes and writes each
+  selected-detector (`[TILED WRITE] detectors`, default Pilatus) reduction to
+  Tiled in pdfstream's analysis-run layout. The key mapping is pure, in
+  `callbacks.tiled_payload`; the writer buffers each run's start and writes
+  nothing for runs with no selected reduction (darks, Perkin Elmer).
 - `pixi run pdf-plot` = `python -m pdf_auto plot` → `cli:plot_main` →
   `callbacks.plot_callback.run_plot_zmq`: subscribes and draws figures.
   `PlotData` subclasses `QtAwareCallback` (teleports docs to the main GUI
@@ -168,6 +174,6 @@ the package is installed, the `[tasks]` no longer set `PYTHONPATH` (only
 - Beamline-absolute paths in `pixi.toml`, `config.py`, and `pdf_auto_config.ini`
   (including the `[LISTEN TO]` / `[PUBLISH TO]` ZMQ sockets) are deployment
   values, not placeholders. `test_deployment_config.py` asserts the Pixi task
-  set (`pdf-analysis`, `pdf-save`, `pdf-plot`), the `pdf-auto` git dependency,
+  set (`pdf-analysis`, `pdf-save`, `pdf-plot`, `pdf-tiled`), the `pdf-auto` git dependency,
   the conda dependency set, and the INI `[LISTEN TO]`/`[PUBLISH TO]` sections —
   update it if you change those.
