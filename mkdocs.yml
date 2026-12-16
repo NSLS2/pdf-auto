@@ -1,6 +1,6 @@
 site_name: pdf-auto
 site_description: Automatic area-detector reduction for the NSLS-II PDF beamline
-repo_url: https://github.com/cheng-hung/pdf-auto
+repo_url: https://github.com/NSLS2/pdf-auto
 theme:
   name: material
 nav:

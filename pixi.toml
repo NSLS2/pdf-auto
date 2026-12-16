@@ -30,9 +30,9 @@ bluesky-tiled-plugins = "==2.0.2"
 
 [pypi-dependencies]
 # pdf-auto itself, installed from the current git branch on GitHub. This pulls
-# what is PUSHED to origin/Live_dispatcher (push local commits to update). The
+# what is merged to NSLS2/pdf-auto main (merge to update). The
 # package data (default INI) and console scripts come along with the install.
-pdf-auto = { git = "https://github.com/cheng-hung/pdf-auto.git", branch = "Live_dispatcher" }
+pdf-auto = { git = "https://github.com/NSLS2/pdf-auto.git", branch = "main" }
 "diffpy.pdfgetx" = { path = "/home/xf28id1/Documents/pdfgetx-2.4.0-wheels/diffpy_pdfgetx-2.4.0-cp312-cp312-linux_x86_64.whl" }
 
 [tasks]

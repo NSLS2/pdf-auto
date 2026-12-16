@@ -114,10 +114,9 @@ pixi install
 ```
 
 `pdf-auto` is listed as a dependency in [`pixi.toml`](pixi.toml) and installed
-**from its current git branch on GitHub** (`origin/Live_dispatcher`). Pixi
-installs what is pushed to that branch, so push local commits before
-`pixi install` to pick them up; the package's console scripts and default config
-template are installed with it.
+**from git on GitHub** (`NSLS2/pdf-auto`, branch `main`). Pixi installs what is
+merged to `main`, so merge before `pixi install` to pick changes up; the
+package's console scripts and default config template are installed with it.
 
 The first installation on the beamline workstation will generate a new
 `pixi.lock` for this reduced environment. Commit that generated lock file after

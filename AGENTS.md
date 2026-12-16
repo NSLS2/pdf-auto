@@ -162,9 +162,9 @@ gotchas (all cost real beamline debugging):
 ## Deployment: pixi installs pdf-auto from git
 
 `pixi.toml` lists `pdf-auto` in `[pypi-dependencies]` as a **git-branch**
-dependency (`{ git = ".../pdf-auto.git", branch = "Live_dispatcher" }`), so
-`pixi install` pulls what is **pushed** to that branch — not the local working
-tree. Push commits before `pixi install` to update the deployed package. Because
+dependency (`{ git = "https://github.com/NSLS2/pdf-auto.git", branch = "main" }`),
+so `pixi install` pulls what is **merged** to `main` — not the local working
+tree. Merge before `pixi install` to update the deployed package. Because
 the package is installed, the `[tasks]` no longer set `PYTHONPATH` (only
 `MPLBACKEND=qtagg`). If you rename the branch or fork, update this dependency and
 `test_deployment_config.py`.

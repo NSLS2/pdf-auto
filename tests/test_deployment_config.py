@@ -71,8 +71,8 @@ def test_pixi_installs_pdf_auto_from_git_branch() -> None:
 
     dep = pixi_config["pypi-dependencies"]["pdf-auto"]
 
-    assert dep["git"].endswith("pdf-auto.git")
-    assert dep["branch"] == "Live_dispatcher"
+    assert dep["git"] == "https://github.com/NSLS2/pdf-auto.git"
+    assert dep["branch"] == "main"
 
 
 def test_pixi_uses_one_default_environment() -> None:
